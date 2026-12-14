@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BJ Trainer">
+<meta name="theme-color" content="#0b3d2e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+<title>Blackjack Trainer</title>
+</head>
+<body>
+<header>
+  <h1>BJ Trainer</h1>
+  <nav>
+    <button data-tab="train" class="on">Train</button>
+    <button data-tab="chart">Charts</button>
+    <button data-tab="stats">Stats</button>
+  </nav>
+</header>
+
+<main id="train">
+  <details id="opts">
+    <summary>Settings</summary>
+    <div class="grid">
+      <label>Count mode
+        <select id="mode">
+          <option value="BASE">Basic strategy (TC 0)</option>
+          <option value="FIXED">One chart (pick below)</option>
+          <option value="RANDOM">Random true count each hand</option>
+          <option value="NEG">Random: negative counts only</option>
+          <option value="POS">Random: positive counts only</option>
+        </select>
+      </label>
+      <label id="fixedWrap">Chart
+        <select id="fixed"></select>
+      </label>
+      <label>Hand types
+        <div class="chk">
+          <label><input type="checkbox" id="tHard" checked> Hard</label>
+          <label><input type="checkbox" id="tSoft" checked> Soft</label>
+          <label><input type="checkbox" id="tPair" checked> Pairs</label>
+        </div>
+      </label>
+      <label>Question focus
+        <select id="focus">
+          <option value="interesting">Skip obvious hands (recommended)</option>
+          <option value="dev">Count deviations only (differs from basic)</option>
+          <option value="all">Everything</option>
+        </select>
+      </label>
+      <label class="chk"><input type="checkbox" id="smart" checked> Repeat my misses more often</label>
+      <label class="chk"><input type="checkbox" id="showTC" checked> Show true count on screen</label>
+      <label class="chk"><input type="checkbox" id="ins"> Insurance questions (dealer Ace)</label>
+    </div>
+  </details>
+
+  <div id="tcBadge" class="badge"></div>
+
+  <section class="table">
+    <div class="dealer"><div class="lbl">Dealer</div><div id="dealer" class="cards"></div></div>
+    <div class="player"><div class="lbl">You <span id="handName"></span></div><div id="player" class="cards"></div></div>
+  </section>
+
+  <div id="actions">
+    <button data-a="H">Hit</button>
+    <button data-a="S">Stand</button>
+    <button data-a="D">Double</button>
+    <button data-a="P">Split</button>
+    <button data-a="R">Surrender</button>
+  </div>
+  <div id="insActions" hidden>
+    <button data-a="Y">Take insurance</button>
+    <button data-a="N">No insurance</button>
+  </div>
+
+  <div id="feedback" aria-live="polite"></div>
+  <button id="next" hidden>Next ▸</button>
+  <div id="session"></div>
+</main>
+
+<main id="chart" hidden>
+  <label>Chart <select id="chartSel"></select></label>
+  <p id="chartNote" class="note"></p>
+  <div id="chartOut"></div>
+  <p class="note">Gold cells differ from basic strategy (TC 0 chart). H=Hit S=Stand D=Double (else Hit) Ds=Double (else Stand) P=Split Ph=Split if DAS else Hit R=Surrender (Rh/Rs/Rp = else Hit/Stand/Split).</p>
+</main>
+
+<main id="stats" hidden>
+  <div id="statsOut"></div>
+  <button id="reset" class="danger">Reset all stats</button>
+</main>
+
+<script src="strategy.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
