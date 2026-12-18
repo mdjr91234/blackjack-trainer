@@ -294,7 +294,7 @@ document.addEventListener('keydown',e=>{
   if (e.target.tagName==='SELECT'||e.metaKey||e.ctrlKey||$('train').hidden) return;
   const k=e.key.toUpperCase();
   if (!answered){ if (current&&current.isIns){ if(k==='Y'||k==='N') answer(k); } else if ('HSDPR'.includes(k)&&k.length===1) answer(k); }
-  else if (k==='ENTER'||k===' '){ e.preventDefault(); nextQuestion(); }
+  else if (k==='ENTER'||k===' '||k==='ARROWRIGHT'){ e.preventDefault(); nextQuestion(); }
 });
 load(); bindSettings(); nextQuestion();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});

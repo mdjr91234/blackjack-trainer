@@ -3,7 +3,7 @@
 Drills the strategy in `Blackjack Basic Strategy Chart (3_2, H17, Surrender).xlsx`.
 No server, no dependencies, no network after first load.
 
-- **PC:** double-click `app/index.html` (keys: H S D P R to answer, Enter/Space = next).
+- **PC:** double-click `app/index.html` (keys: H S D P R to answer, Right arrow/Enter/Space = next).
 - **iPhone:** host the `app/` folder anywhere over HTTPS (e.g. GitHub Pages), open in Safari once,
   Share > Add to Home Screen. After that it runs fully offline (service worker caches everything).
 - **Change the strategy:** edit the xlsx, run `py build_data.py` (regenerates `app/strategy.js`).
