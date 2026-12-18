@@ -156,10 +156,11 @@ function render(){
   const t=q.table, badge = $('tcBadge');
   badge.innerHTML = 'Running count ' + fmtTC(t.rcStart) + '<small>' + t.decks + ' deck' + (t.decks===1?'':'s') + ' remaining'
     + (settings.hintTC ? ' &middot; true count ' + fmtTC(q.tc) : '') + '</small>';
-  $('tableRow').replaceChildren(...t.seats.map((h,i)=>{        // last position on the left, first base on the right
+  $('tableRow').replaceChildren(...t.seats.map((_,n)=>{        // you on the left, then action order to the right (wrapping to first base)
+    const i=(t.me+n)%t.seats.length, h=t.seats[i];
     const d=document.createElement('div'); d.className='seat'+(i===t.me?' me':'');
     d.append(...h.map(miniEl)); d.append(Object.assign(document.createElement('div'),{className:'sl',textContent:i===t.me?'YOU':''}));
-    return d; }).reverse());
+    return d; }));
   $('zoom').innerHTML='';
   $('actions').hidden = q.isIns; $('insActions').hidden = !q.isIns;
   document.querySelectorAll('#actions button, #insActions button').forEach(b=>b.disabled=false);
@@ -193,6 +194,8 @@ function answer(a){
   msg += `<div class="calc">Count: RC ${fmtTC(t.rcStart)} ${t.delta<0?'−':'+'} ${Math.abs(t.delta)} (cards seen, incl. dealer upcard &amp; yours) = ${fmtTC(t.rcEnd)}; &divide; ${t.decks} deck${t.decks===1?'':'s'} = <b>TC ${fmtTC(q.tc)}</b> &rarr; ${CHART_LABEL(q.chart)}</div>`;
   const f=$('feedback'); f.className = ok?'ok':'bad';
   f.innerHTML = (ok?'✅ Correct. ':'❌ Wrong. ') + msg;
+  $('tcBadge').innerHTML = 'Running count ' + fmtTC(t.rcEnd) + ' &middot; true count ' + fmtTC(q.tc)
+    + '<small>after this round &middot; ' + t.decks + ' deck' + (t.decks===1?'':'s') + ' remaining</small>';
   renderZoom(q);
   document.querySelectorAll('#actions button, #insActions button').forEach(b=>b.disabled=true);
   $('session').textContent = `Session: ${session.ok}/${session.n} correct (${Math.round(100*session.ok/session.n)}%)`;

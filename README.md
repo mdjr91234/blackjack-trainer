@@ -15,7 +15,7 @@ Count -> chart: TC 0..+2 = basic; +3/+4 = +3; +5/+6 = +5; +7 = +7; +8/+9 = +8; +
 
 ## Count drill
 Each question shows the **running count before the round** and the **decks remaining**, plus every seat's cards
-(last position on the left, first base on the right; dealer upcard and your hand count too). Add the cards you see
+(your seat on the left, then the players after you, wrapping round to first base; dealer upcard and your hand count too). Add the cards you see
 to the running count, divide by decks remaining, and pick the chart that matches that true count.
 The running count is derived per question (it does not carry over). After answering, the feedback shows the count
 math and a zoomed section of the chart for that hand. "Show true count as a hint" in Settings reveals the TC.
