@@ -40,7 +40,7 @@ function fmtTC(tc){ return (tc>0?'+':'') + tc; }
 
 // ---------- persistence ----------
 const DEFAULTS = { mode:'BASE', fixed:'+3', tHard:true, tSoft:true, tPair:true, focus:'interesting',
-  smart:true, showTC:true, ins:false };
+  smart:true, hintTC:false, ins:false };
 let settings = Object.assign({}, DEFAULTS), stats = {};
 function load(){ try{ Object.assign(settings, JSON.parse(localStorage.getItem('bj_settings')||'{}')); stats = JSON.parse(localStorage.getItem('bj_stats')||'{}'); }catch(e){} }
 function save(){ try{ localStorage.setItem('bj_settings', JSON.stringify(settings)); localStorage.setItem('bj_stats', JSON.stringify(stats)); }catch(e){} }
@@ -61,6 +61,8 @@ function candidates(chart){
   const out = [];
   for (const type of types) for (const key of Object.keys(CHARTS[chart][type])){
     if (type==='hard' && (+key>=20)) continue;           // 20/21 covered by pair row / trivial
+    if (type==='pair' && key==='5') continue;            // 5,5 is played as hard 10, never split
+    if (type==='hard' && key==='11') continue;          // hard 11 doubling questions excluded by request
     for (let ui=0; ui<10; ui++){
       const code = cellCode(chart,type,key,ui), dev = isDev(chart,type,key,ui);
       const f = settings.focus;
@@ -92,8 +94,38 @@ function nextQuestion(){
   } while (false && tries++<3);
   q.isIns = settings.ins && UP[q.ui]==='A' && Math.random()<0.4;
   q.cards = dealCards(q);
+  buildTable(q);
   last = q; current = q; answered = false;
   render();
+}
+// ---------- count drill: table of hands ----------
+const RANKS = ['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+const SEATS = 5, DECK_OPTS = [1,1.5,2,2.5,3,3.5,4,4.5,5];
+function hiLo(r){ return ['2','3','4','5','6'].includes(r) ? 1 : ['7','8','9'].includes(r) ? 0 : -1; }
+function handTotal(ranks){
+  let t=0, aces=0;
+  for (const r of ranks){ if (r==='A'){ aces++; t+=11; } else t += ['J','Q','K'].includes(r) ? 10 : +r; }
+  while (t>21 && aces-- > 0) t-=10;
+  return t;
+}
+function otherHand(played){
+  const draw = () => ({r:pick(RANKS), s:pick(SUITS)});
+  const h = [draw(), draw()];
+  if (played){                                    // seats that acted before you show their final hand
+    const stand = pick([12,13,14,15,16,17]);
+    while (h.length<5 && handTotal(h.map(c=>c.r)) < stand) h.push(draw());
+  }
+  return h;
+}
+// Seats are in action order (0 = first base). RC shown at the start excludes every card on the table;
+// decks are chosen so tc*decks is a whole number, making the true count exact (no rounding ambiguity).
+function buildTable(q){
+  const me = rnd(SEATS), seats = [];
+  for (let i=0;i<SEATS;i++) seats.push(i===me ? q.cards.player : otherHand(i<me));
+  const delta = [q.cards.dealer, ...seats.flat()].reduce((a,c)=>a+hiLo(c.r), 0);
+  const decks = pick(DECK_OPTS.filter(d => Number.isInteger(q.tc*d)));
+  const rcEnd = q.tc*decks;
+  q.table = { seats, me, decks, delta, rcEnd, rcStart: rcEnd-delta };
 }
 function dealCards(q){
   const face = v => v===10 ? pick(['10','J','Q','K']) : String(v);
@@ -115,16 +147,20 @@ function dealCards(q){
 
 // ---------- rendering ----------
 function cardEl(c){ const d=document.createElement('div'); d.className='pc'+((c.s==='♥'||c.s==='♦')?' red':''); d.innerHTML=c.r+'<span>'+c.s+'</span>'; return d; }
+function miniEl(c){ const d=document.createElement('div'); d.className='mc'+((c.s==='♥'||c.s==='♦')?' red':''); d.innerHTML=c.r+'<span>'+c.s+'</span>'; return d; }
 function render(){
   const q=current;
   $('dealer').replaceChildren(cardEl(q.cards.dealer), Object.assign(document.createElement('div'),{className:'pc',textContent:'?',style:'background:#2a6b57;color:#9cc'}));
   $('player').replaceChildren(...q.cards.player.map(cardEl));
   $('handName').textContent = q.type==='hard' ? '' : '';
-  const badge = $('tcBadge');
-  badge.innerHTML = settings.showTC
-    ? 'True count ' + fmtTC(q.tc) + (settings.mode==='BASE' ? '' : '<small>'+CHART_LABEL(q.chart)+' chart</small>')
-    : '<small>Count hidden - you decide the chart</small>';
-  badge.style.display = '';
+  const t=q.table, badge = $('tcBadge');
+  badge.innerHTML = 'Running count ' + fmtTC(t.rcStart) + '<small>' + t.decks + ' deck' + (t.decks===1?'':'s') + ' remaining'
+    + (settings.hintTC ? ' &middot; true count ' + fmtTC(q.tc) : '') + '</small>';
+  $('tableRow').replaceChildren(...t.seats.map((h,i)=>{        // last position on the left, first base on the right
+    const d=document.createElement('div'); d.className='seat'+(i===t.me?' me':'');
+    d.append(...h.map(miniEl)); d.append(Object.assign(document.createElement('div'),{className:'sl',textContent:i===t.me?'YOU':''}));
+    return d; }).reverse());
+  $('zoom').innerHTML='';
   $('actions').hidden = q.isIns; $('insActions').hidden = !q.isIns;
   document.querySelectorAll('#actions button, #insActions button').forEach(b=>b.disabled=false);
   $('feedback').className=''; $('feedback').innerHTML=''; $('next').hidden=true;
@@ -153,17 +189,38 @@ function answer(a){
     record(q.chart+'|'+q.type+'|'+q.key+'|'+q.ui, ok);
   }
   session.n++; if (ok) session.ok++;
+  const t=q.table;
+  msg += `<div class="calc">Count: RC ${fmtTC(t.rcStart)} ${t.delta<0?'−':'+'} ${Math.abs(t.delta)} (cards seen, incl. dealer upcard &amp; yours) = ${fmtTC(t.rcEnd)}; &divide; ${t.decks} deck${t.decks===1?'':'s'} = <b>TC ${fmtTC(q.tc)}</b> &rarr; ${CHART_LABEL(q.chart)}</div>`;
   const f=$('feedback'); f.className = ok?'ok':'bad';
   f.innerHTML = (ok?'✅ Correct. ':'❌ Wrong. ') + msg;
+  renderZoom(q);
   document.querySelectorAll('#actions button, #insActions button').forEach(b=>b.disabled=true);
   $('session').textContent = `Session: ${session.ok}/${session.n} correct (${Math.round(100*session.ok/session.n)}%)`;
-  if (ok){ clearTimeout(autoT); autoT=setTimeout(()=>{ if(answered) nextQuestion(); }, 900); $('next').hidden=false; }
-  else $('next').hidden=false;
+  $('next').hidden=false;                                  // no auto-advance: leave time to study the zoomed chart
 }
-let autoT=null;
 function record(k, ok){ const s=stats[k]||(stats[k]=[0,0]); s[0]++; if(!ok) s[1]++; save(); }
 
 // ---------- charts view ----------
+function sortedKeys(chart, type){
+  const keys = Object.keys(CHARTS[chart][type]);
+  return type==='pair' ? keys.sort((a,b)=>(b==='A'?11:+b)-(a==='A'?11:+a)) : keys.sort((a,b)=>b-a);
+}
+function rowLabel(type,k){ return type==='soft' ? 'A,'+k : type==='pair' ? (k==='A'?'A,A':k+','+k) : k; }
+function renderZoom(q){
+  if (q.isIns){ $('zoom').innerHTML=''; return; }
+  const W=5, keys=sortedKeys(q.chart,q.type);
+  const r0=Math.max(0,Math.min(keys.indexOf(q.key)-2, keys.length-W)), rows=keys.slice(r0,r0+W);
+  const c0=Math.max(0,Math.min(q.ui-2, UP.length-W)), cols=UP.map((u,i)=>i).slice(c0,c0+W);
+  let h='<table class="ch zoom"><caption>'+CHART_LABEL(q.chart)+' chart (zoomed)</caption><tr><th></th>'
+    + cols.map(i=>'<th'+(i===q.ui?' class="hl"':'')+'>'+UP[i]+'</th>').join('')+'</tr>';
+  for (const k of rows){
+    h+='<tr><th'+(k===q.key?' class="hl"':'')+'>'+rowLabel(q.type,k)+'</th>'+cols.map(i=>{
+      const code=cellCode(q.chart,q.type,k,i), target=k===q.key&&i===q.ui;
+      return '<td class="a-'+code.split('/')[0]+(isDev(q.chart,q.type,k,i)?' dev':'')+(target?' target':'')+'">'+code+'</td>';
+    }).join('')+'</tr>';
+  }
+  $('zoom').innerHTML = h+'</table>';
+}
 function renderChart(){
   const c=$('chartSel').value;
   $('chartNote').textContent = c==='BASE' ? 'Basic strategy (H17, DAS, late surrender) - used for TC 0 to +2.'
@@ -212,7 +269,7 @@ function renderStats(){
 function bindSettings(){
   const fx=$('fixed'), cs=$('chartSel');
   for (const c of ORDER){ if(c!=='BASE') fx.add(new Option(CHART_LABEL(c),c)); cs.add(new Option(CHART_LABEL(c),c)); }
-  const ids={mode:'sel',fixed:'sel',focus:'sel',tHard:'chk',tSoft:'chk',tPair:'chk',smart:'chk',showTC:'chk',ins:'chk'};
+  const ids={mode:'sel',fixed:'sel',focus:'sel',tHard:'chk',tSoft:'chk',tPair:'chk',smart:'chk',hintTC:'chk',ins:'chk'};
   for (const [id,t] of Object.entries(ids)){
     const el=$(id); if(t==='chk') el.checked=!!settings[id]; else el.value=settings[id];
     el.addEventListener('change',()=>{ settings[id]= t==='chk'?el.checked:el.value; save(); $('fixedWrap').hidden = settings.mode!=='FIXED';
@@ -228,13 +285,13 @@ document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()
   if (b.dataset.tab==='chart') renderChart(); if (b.dataset.tab==='stats') renderStats();
 }));
 document.querySelectorAll('#actions button, #insActions button').forEach(b=>b.addEventListener('click',()=>answer(b.dataset.a)));
-$('next').addEventListener('click',()=>{ clearTimeout(autoT); nextQuestion(); });
+$('next').addEventListener('click',nextQuestion);
 $('reset').addEventListener('click',()=>{ if(confirm('Erase all stats?')){ stats={}; save(); renderStats(); }});
 document.addEventListener('keydown',e=>{
   if (e.target.tagName==='SELECT'||e.metaKey||e.ctrlKey||$('train').hidden) return;
   const k=e.key.toUpperCase();
   if (!answered){ if (current&&current.isIns){ if(k==='Y'||k==='N') answer(k); } else if ('HSDPR'.includes(k)&&k.length===1) answer(k); }
-  else if (k==='ENTER'||k===' '){ e.preventDefault(); clearTimeout(autoT); nextQuestion(); }
+  else if (k==='ENTER'||k===' '){ e.preventDefault(); nextQuestion(); }
 });
 load(); bindSettings(); nextQuestion();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});

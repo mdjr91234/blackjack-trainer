@@ -54,12 +54,15 @@
         </select>
       </label>
       <label class="chk"><input type="checkbox" id="smart" checked> Repeat my misses more often</label>
-      <label class="chk"><input type="checkbox" id="showTC" checked> Show true count on screen</label>
+      <label class="chk"><input type="checkbox" id="hintTC"> Show true count as a hint (off = calculate it yourself)</label>
       <label class="chk"><input type="checkbox" id="ins"> Insurance questions (dealer Ace)</label>
     </div>
   </details>
 
   <div id="tcBadge" class="badge"></div>
+
+  <div class="tblcap">Table &mdash; last position on the left, first base on the right. Count every card you see.</div>
+  <div id="tableRow"></div>
 
   <section class="table">
     <div class="dealer"><div class="lbl">Dealer</div><div id="dealer" class="cards"></div></div>
@@ -79,6 +82,7 @@
   </div>
 
   <div id="feedback" aria-live="polite"></div>
+  <div id="zoom"></div>
   <button id="next" hidden>Next ▸</button>
   <div id="session"></div>
 </main>

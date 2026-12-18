@@ -46,5 +46,18 @@ table.ch td.dev{background:var(--gold);color:#111;font-weight:700}
 table.ch td{font-weight:600}
 table.st{width:100%;border-collapse:collapse;margin:8px 0 16px;font-size:15px}
 table.st td,table.st th{padding:6px;border-bottom:1px solid rgba(255,255,255,.15);text-align:left}
-@media (max-width:420px){.pc{width:50px;height:72px;font-size:22px}#actions button{font-size:14px;padding:14px 2px}}
+#tableRow{display:flex;gap:6px;margin:4px 0 10px}
+.tblcap{font-size:12px;color:var(--mut);text-align:center}
+.seat{flex:1;min-width:0;background:var(--felt);border-radius:10px;padding:6px 3px 2px;display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:2px;min-height:76px}
+.seat.me{outline:2px solid var(--gold)}
+.sl{width:100%;text-align:center;font-size:10px;font-weight:700;color:var(--gold);height:12px}
+.mc{width:30px;height:40px;background:var(--card);color:#111;border-radius:4px;display:flex;flex-direction:column;justify-content:center;align-items:center;font-weight:700;font-size:13px;line-height:1}
+.mc.red{color:var(--red)}
+.mc span{font-size:12px}
+.calc{margin-top:6px;font-size:14px;color:var(--mut)}
+table.zoom{font-size:20px;margin:6px 0 10px}
+table.zoom th,table.zoom td{padding:12px 2px}
+table.zoom th.hl{background:var(--gold);color:#111}
+table.zoom td.target{outline:3px solid #fff;outline-offset:-3px;font-size:26px;font-weight:800;background-clip:padding-box}
+@media (max-width:420px){.mc{width:24px;height:34px;font-size:11px}.pc{width:50px;height:72px;font-size:22px}#actions button{font-size:14px;padding:14px 2px}}
 [hidden]{display:none!important}
